@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Tidemark Clay Studio · Throw a pot in your browser, then book the wheel</title>
+  <meta name="description" content="Throw, glaze and fire a pot on a 3D potter's wheel, keep it as a card, then book a real wheel class. Tidemark is a fictional studio: a Yuki Works concept." />
+  <meta name="theme-color" content="#17110e" />
+  <link rel="canonical" href="https://yuki638.github.io/tidemark-clay/" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Tidemark Clay Studio · Throw a pot before you touch the clay" />
+  <meta property="og:description" content="Shape it on the wheel, glaze it, fire it, keep the card, then book the class. A Yuki Works concept for a fictional ceramics studio." />
+  <meta property="og:image" content="https://yuki638.github.io/tidemark-clay/og.jpg" />
+  <meta property="og:url" content="https://yuki638.github.io/tidemark-clay/" />
+  <meta name="twitter:card" content="summary_large_image" />
+</head>
+<body>
+  <a class="skip" href="#book">Skip to booking</a>
+
+  <header class="top">
+    <a class="brand" href="#throw" aria-label="Tidemark Clay Studio, back to the wheel">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 4h12c0 3-2 4-2 7 0 4 6 6 6 12 0 4-3 6-6 6H12c-3 0-6-2-6-6 0-6 6-8 6-12 0-3-2-4-2-7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.2 18.5h17.6c.8 1.4 1.2 2.9 1.2 4.5 0 4-3 6-6 6H12c-3 0-6-2-6-6 0-1.6.4-3.1 1.2-4.5Z" fill="currentColor"/></svg>
+      <span>Tidemark</span>
+    </a>
+    <span class="concept">Concept · fictional studio</span>
+    <nav aria-label="Main">
+      <a href="#studio">Studio</a>
+      <a href="#classes">Classes</a>
+      <a class="pill" href="#book">Book a wheel</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="throw" class="app" data-stage="intro" aria-label="Throw a pot">
+      <div class="glow" aria-hidden="true"></div>
+      <canvas id="gl" tabindex="0" role="application" aria-label="Potter's wheel" aria-describedby="keys"></canvas>
+      <p id="keys" class="sr">Drag on the clay to shape it. With the keyboard: up and down move your hand, left pulls the wall in, right pushes it out.</p>
+      <span class="finger" aria-hidden="true"></span>
+
+      <div class="hero-copy">
+        <p class="eyebrow">Tidemark Clay Studio · Saltmere</p>
+        <h1>Throw a pot <em>before</em> you touch&nbsp;the&nbsp;clay.</h1>
+        <p class="lede">Shape it on the wheel, dip it in glaze, fire it in our kiln and keep the card. Then come in and make it for real.</p>
+        <div class="cta">
+          <button class="btn primary" id="start" type="button">Start the wheel</button>
+          <a class="btn ghost" href="#book">Book a class</a>
+        </div>
+      </div>
+
+      <p class="readout" id="readout" aria-hidden="true"><span>H <b id="r-h">10.5</b> cm</span><span>Ø <b id="r-w">20.8</b> cm</span><span>1.7 kg buff stoneware</span></p>
+      <p class="loading" id="loading">Warming the wheel…</p>
+
+      <div class="panel" id="panel" hidden>
+        <ol class="steps" aria-label="Steps">
+          <li><button type="button" data-step="throw"><i>01</i> Throw</button></li>
+          <li><button type="button" data-step="glaze"><i>02</i> Glaze</button></li>
+          <li><button type="button" data-step="fire"><i>03</i> Fire</button></li>
+          <li><button type="button" data-step="keep"><i>04</i> Keep</button></li>
+        </ol>
+
+        <div class="body" data-body="throw">
+          <h2>Throw</h2>
+          <p>Drag on the spinning clay. Push in and it rises; pull out and it opens. It keeps its volume, like real clay.</p>
+          <div class="chips" role="group" aria-label="Start from a shape">
+            <span>Start from</span>
+            <button type="button" data-preset="cup">Cup</button>
+            <button type="button" data-preset="bowl">Bowl</button>
+            <button type="button" data-preset="vase">Vase</button>
+            <button type="button" data-preset="bottle">Bottle</button>
+            <button type="button" data-act="reset" class="quiet">Start over</button>
+          </div>
+          <p class="hint">Keys: <kbd>↑</kbd><kbd>↓</kbd> move your hand, <kbd>←</kbd><kbd>→</kbd> shape</p>
+          <button class="btn primary next" type="button" data-go="glaze">Glaze it <span aria-hidden="true">→</span></button>
+        </div>
+
+        <div class="body" data-body="glaze" hidden>
+          <h2>Glaze</h2>
+          <p>Bisque fired overnight. Pick a glaze, then drag the <em>tidemark</em> to set where the glaze stops.</p>
+          <div class="swatches" role="radiogroup" aria-label="Glaze" id="swatches"></div>
+          <p class="note" id="glaze-note">Raw glaze looks chalky and pale. The kiln makes the colour.</p>
+          <button class="btn primary next" type="button" data-go="fire" disabled>Load the kiln <span aria-hidden="true">→</span></button>
+        </div>
+
+        <div class="body" data-body="fire" hidden>
+          <h2>Fire</h2>
+          <p class="fire-intro">Cone 10 reduction: twelve hours to 1,285&nbsp;°C, a soak, then a slow cool. Here it takes ten seconds.</p>
+          <div class="kiln" id="kiln">
+            <p class="temp"><b id="temp">20</b><span>°C</span></p>
+            <p class="phase" id="phase" aria-live="polite">The kiln is cold.</p>
+            <div class="curve" aria-hidden="true">
+              <svg viewBox="0 0 300 100" preserveAspectRatio="none"><path id="curve-bg" d="" /><path id="curve" d="" pathLength="1" /></svg>
+              <span id="curve-dot"></span>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn primary" type="button" id="light">Light the kiln</button>
+            <button class="btn ghost" type="button" id="skip" hidden>Skip to the end</button>
+            <button class="btn primary next" type="button" data-go="keep" hidden>Open the kiln <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+
+        <div class="body" data-body="keep" hidden>
+          <h2>Keep</h2>
+          <p id="keep-title">Your pot, as a specimen card.</p>
+          <label class="field sig">Sign it <input id="sig" maxlength="28" autocomplete="name" placeholder="Your name" /></label>
+          <div class="row">
+            <a class="btn primary" id="save" download="tidemark-pot.png" href="#">Save the card <small>PNG</small></a>
+            <button class="btn ghost" type="button" data-act="again">Throw another</button>
+          </div>
+          <a class="book-link" href="#book">Now make it for real: book a wheel class <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+
+      <figure class="card-view" id="card-view" hidden>
+        <img id="card" alt="" width="1200" height="1500" />
+      </figure>
+
+      <button class="tide" id="tide" type="button" role="slider" aria-label="Tidemark: where the glaze stops" aria-valuemin="6" aria-valuemax="90" aria-valuenow="30" aria-valuetext="Glaze stops 30% up the pot" hidden><span>tidemark</span></button>
+      <p class="sr" aria-live="polite" id="announce"></p>
+    </section>
+
+    <section class="manifesto" aria-label="About the tidemark">
+      <p class="big soften">A <em>tidemark</em> is the line where the glaze stops and the bare clay begins. Every pot that leaves our kiln has one. You choose where&nbsp;it&nbsp;sits.</p>
+    </section>
+
+    <section id="studio" class="studio">
+      <header class="sec-head">
+        <p class="eyebrow">The studio</p>
+        <h2 class="soften">Six wheels, two kilns and a wall of glaze tests in an old boathouse on the estuary.</h2>
+      </header>
+      <div class="plates">
+        <figure class="plate p1">
+          <img src="img/studio-1600.webp" srcset="img/studio-800.webp 800w, img/studio-1600.webp 1600w" sizes="(min-width: 900px) 58vw, 100vw" width="1600" height="1067" loading="lazy" decoding="async" alt="A quiet studio with three potter's wheels, stools and shelves of unglazed bowls, a big window onto the water." />
+          <figcaption><b>Fig. 1</b> The wheel room, north light off the water.</figcaption>
+        </figure>
+        <figure class="plate p2">
+          <img src="img/wheel-800.webp" srcset="img/wheel-800.webp 800w, img/wheel-1600.webp 1600w" sizes="(min-width: 900px) 30vw, 100vw" width="1600" height="1067" loading="lazy" decoding="async" alt="A freshly thrown wet cylinder on a wheel head, with fine throwing rings." />
+          <figcaption><b>Fig. 2</b> A cylinder just off the wheel. Every ring is a finger.</figcaption>
+        </figure>
+        <figure class="plate p3">
+          <img src="img/tiles-800.webp" srcset="img/tiles-800.webp 800w, img/tiles-1600.webp 1600w" sizes="(min-width: 900px) 38vw, 100vw" width="1600" height="1067" loading="lazy" decoding="async" alt="Twenty-one glaze test tiles in celadon, tenmoku, shino and jun, each glazed to a line above bare clay." />
+          <figcaption><b>Fig. 3</b> Glaze tests, each dipped to its tidemark.</figcaption>
+        </figure>
+        <figure class="plate p4">
+          <img src="img/kiln-800.webp" srcset="img/kiln-800.webp 800w, img/kiln-1600.webp 1600w" sizes="(min-width: 900px) 46vw, 100vw" width="1600" height="1067" loading="lazy" decoding="async" alt="Four fired pots on a kiln shelf: a celadon vase, a tenmoku bowl, a shino jar and a jun cup." />
+          <figcaption><b>Fig. 4</b> Opening the kiln: celadon, tenmoku, shino, jun.</figcaption>
+        </figure>
+        <div class="plate-copy">
+          <p>We throw in buff stoneware and fire to cone 10 in a gas kiln, so glazes come out deep and a little unpredictable. Classes are small: never more than eight at the wheels.</p>
+          <p>Everything you make is trimmed, bisque fired, glazed in the colour you pick and fired again. It is ready to collect three weeks later.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="book" class="book">
+      <header class="sec-head" id="classes">
+        <p class="eyebrow">Classes</p>
+        <h2 class="soften">Come and make it for&nbsp;real.</h2>
+        <p class="sample">Sample classes, prices and dates for a fictional studio. The booking works end to end in your browser; nothing is sent anywhere.</p>
+      </header>
+
+      <form class="booking" id="booking" novalidate>
+        <div class="steps-col">
+          <fieldset class="bstep">
+            <legend><span>1</span> Choose a class</legend>
+            <div class="classes" id="classes-list"></div>
+          </fieldset>
+
+          <fieldset class="bstep" id="when" disabled>
+            <legend><span>2</span> Pick a date and time</legend>
+            <div class="cal">
+              <div class="cal-head">
+                <button type="button" class="icon" id="prev" aria-label="Previous month">←</button>
+                <p id="month" aria-live="polite"></p>
+                <button type="button" class="icon" id="next" aria-label="Next month">→</button>
+              </div>
+              <div class="cal-grid" id="grid" role="group" aria-labelledby="month"></div>
+              <p class="legend"><i class="dot open"></i> Open <i class="dot few"></i> Few seats <i class="dot full"></i> Full</p>
+            </div>
+            <div class="times" id="times" role="radiogroup" aria-label="Start time"></div>
+            <div class="guests" id="guests-row">
+              <span id="guests-label">Guests</span>
+              <button type="button" class="icon" id="minus" aria-label="One fewer guest">−</button>
+              <output id="guests" aria-labelledby="guests-label">1</output>
+              <button type="button" class="icon" id="plus" aria-label="One more guest">+</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="bstep" id="you" disabled>
+            <legend><span>3</span> Your details</legend>
+            <div class="fields">
+              <label class="field">Name <input name="name" id="f-name" autocomplete="name" required /><small class="err" id="e-name"></small></label>
+              <label class="field">Email <input name="email" id="f-email" type="email" autocomplete="email" required /><small class="err" id="e-email"></small></label>
+              <label class="field">Have you thrown before?
+                <select name="level" id="f-level">
+                  <option>Never</option>
+                  <option>A few times</option>
+                  <option>I throw regularly</option>
+                </select>
+              </label>
+              <label class="field">Anything we should know? <textarea name="notes" id="f-notes" rows="2" placeholder="Optional"></textarea></label>
+              <label class="check" id="bring" hidden><input type="checkbox" id="f-card" checked /> Pin my thrown pot card to my wheel</label>
+            </div>
+          </fieldset>
+        </div>
+
+        <aside class="summary" aria-label="Your booking">
+          <p class="eyebrow">Your booking</p>
+          <dl id="sum">
+            <div><dt>Class</dt><dd id="s-class">Choose a class</dd></div>
+            <div><dt>When</dt><dd id="s-when">Pick a date</dd></div>
+            <div><dt>Guests</dt><dd id="s-guests">1</dd></div>
+            <div class="total"><dt>Total <small>sample</small></dt><dd id="s-total">£0</dd></div>
+          </dl>
+          <button class="btn primary wide" type="submit" id="reserve" disabled>Reserve the wheel</button>
+          <p class="fine">Demo booking: no payment, nothing is sent.</p>
+        </aside>
+      </form>
+
+      <div class="confirm" id="confirm" hidden tabindex="-1">
+        <p class="eyebrow">Booked · demo</p>
+        <h2 id="c-title">See you at the wheel.</h2>
+        <div class="ticket">
+          <dl id="c-list"></dl>
+          <img id="c-card" alt="" hidden />
+        </div>
+        <div class="row">
+          <a class="btn primary" id="ics" download="tidemark-class.ics" href="#">Add to calendar <small>.ics</small></a>
+          <button class="btn ghost" type="button" id="again">Book another</button>
+        </div>
+        <p class="fine">Tidemark is fictional, so this class will not happen. The calendar file says so too.</p>
+      </div>
+    </section>
+
+    <section class="visit" aria-label="Visiting">
+      <div><h3>Find us</h3><p>The Old Boathouse, Quay Lane, Saltmere. Five minutes from the station, on the water.</p></div>
+      <div><h3>Open</h3><p>Wednesday to Sunday, 10:00 to 21:00. Open studio for members on Monday evenings.</p></div>
+      <div><h3>Bring</h3><p>Short nails and clothes you don't mind getting clay on. We have aprons, towels and tea.</p></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="wordmark" aria-hidden="true">Tidemark</p>
+    <p class="credit">A Yuki Works concept. Fictional studio, made to show what the studio builds. <a href="https://yuki638.github.io/yuki-works/">Yuki Works</a></p>
+    <p class="fine">The studio, address, prices and dates are made up. The photographs are AI-generated. The pot you throw is real enough.</p>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
