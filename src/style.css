@@ -70,7 +70,7 @@ em { font-style: italic; }
   height: 68px; padding: 0 var(--pad); color: var(--cream);
   transition: background-color 0.4s, color 0.4s, box-shadow 0.4s;
 }
-.top.light { background: rgba(239, 231, 220, 0.97); color: var(--ink); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--line); }
+.top.light { background: var(--bisque); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 400 25px/1 var(--serif); font-variation-settings: 'SOFT' 100; letter-spacing: -0.01em; }
 .mark { width: 26px; height: 26px; }
 .concept { font: 600 11px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; padding: 7px 10px; border: 1px solid currentColor; border-radius: 999px; opacity: 0.8; }
