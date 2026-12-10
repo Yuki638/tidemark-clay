@@ -108,7 +108,7 @@ export function toICS(b: Booking, now = new Date()): string {
     `DTEND:${local(b.slot.date, b.slot.time, b.cls.minutes)}`,
     `SUMMARY:${esc(`${b.cls.name} at Tidemark Clay Studio (sample booking)`)}`,
     `LOCATION:${esc('Tidemark Clay Studio, The Old Boathouse, Saltmere (fictional)')}`,
-    `DESCRIPTION:${esc(`Booking ${b.ref} for ${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}, ${b.name}.\nTidemark is a fictional studio in a Yuki Works concept: this class does not exist and nothing was booked.\nhttps://yuki638.github.io/yuki-works/`)}`,
+    `DESCRIPTION:${esc(`Booking ${b.ref} for ${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}, ${b.name}.\nTidemark is a fictional studio in a Yuki Works concept: this class does not exist and nothing was booked.\nhttps://yukiworks.live/`)}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ];
