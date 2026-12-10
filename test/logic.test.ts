@@ -70,6 +70,10 @@ describe('booking', () => {
     expect(ics.split('\r\n').every((l) => !l.includes('\n'))).toBe(true);
   });
 
+  it('makes booking references from the safe alphabet only', () => {
+    for (let i = 0; i < 500; i++) expect(bookingRef(`seed-${i}`)).toMatch(/^TDM-[A-HJ-NP-Z2-9]{5}$/);
+  });
+
   it('folds long lines without breaking characters', () => {
     const f = fold('DESCRIPTION:' + 'é'.repeat(80));
     const unfolded = f.replace(/\r\n /g, '');

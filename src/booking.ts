@@ -54,7 +54,7 @@ export function bookingRef(seed: string): string {
   let h = hash(seed), s = '';
   for (let i = 0; i < 5; i++) {
     s += abc[h % abc.length];
-    h = Math.floor(h / abc.length) ^ hash(s);
+    h = (Math.floor(h / abc.length) ^ hash(s)) >>> 0;
   }
   return `TDM-${s}`;
 }

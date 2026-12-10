@@ -1,8 +1,8 @@
 import {
   ACESFilmicToneMapping, AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture,
   CylinderGeometry, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, LatheGeometry, Line,
-  LineBasicMaterial, LineLoop, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, PCFSoftShadowMap,
-  PerspectiveCamera, Plane, PMREMGenerator, Points, PointsMaterial, Raycaster, Scene, SRGBColorSpace,
+  LineBasicMaterial, LineLoop, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, PCFShadowMap,
+  PerspectiveCamera, Plane, PointLight, PMREMGenerator, Points, PointsMaterial, Raycaster, Scene, SRGBColorSpace,
   Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -18,6 +18,8 @@ const SEG = 112; // segments around the pot
 
 const GLSL_COMMON = /* glsl */ `
 uniform float uReveal, uWet, uBody, uGlaze, uGlazeAmt, uGlazeWet, uDip, uMature, uHeat, uCraze, uTime;
+// always 1: a run-time loop bound stops D3D's compiler unrolling the noise loops (seconds of compile on Windows)
+uniform int uOne;
 varying vec4 vProf;
 varying vec3 vLoc;
 #define TAU 6.2831853
@@ -29,11 +31,11 @@ float h31(vec3 p){ p = fract(p*0.3183099+.1); p *= 17.0; return fract(p.x*p.y*p.
 float vn3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x), mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x), mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y), f.z); }
-float fbm3(vec3 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vn3(p); p=p*2.03+17.1; a*=.5; } return s; }
+float fbm3(vec3 p){ float a=.5, s=0.; for(int i=0;i<4*uOne;i++){ s+=a*vn3(p); p=p*2.03+17.1; a*=.5; } return s; }
 // Voronoi wrapped around the pot (M cells per turn): x = F1, y = F2 - F1, z = cell random.
 vec3 voro(vec2 p, float M){
   vec2 i=floor(p), f=fract(p); float d1=8., d2=8., id=0.;
-  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+  for(int y=-uOne;y<=uOne;y++) for(int x=-uOne;x<=uOne;x++){
     vec2 g=vec2(x,y); vec2 c=i+g; c.x=mod(c.x,M);
     vec2 o=vec2(h21(c), h21(c+19.7)); vec2 r=g+o-f; float d=dot(r,r);
     if(d<d1){ d2=d1; d1=d; id=h21(c+5.3); } else if(d<d2){ d2=d; }
@@ -41,7 +43,7 @@ vec3 voro(vec2 p, float M){
   return vec3(sqrt(d1), sqrt(d2)-sqrt(d1), id);
 }
 vec3 heatCol(float t){
-  return mix(mix(vec3(0.5,0.02,0.0), vec3(1.0,0.22,0.02), smoothstep(0.,.45,t)), vec3(1.0,0.72,0.38), smoothstep(.45,1.,t));
+  return mix(mix(vec3(0.5,0.02,0.0), vec3(1.0,0.22,0.02), smoothstep(0.,.45,t)), vec3(1.0,0.5,0.16), smoothstep(.45,1.,t));
 }
 `;
 
@@ -59,7 +61,7 @@ float n1 = fbm3(P3 * 3.0);
 vec3 vs = voro(W * 140.0, 140.0);
 float speck = (1.0 - smoothstep(0.05, 0.12, vs.x)) * step(0.8, vs.z);
 float slip = smoothstep(0.42, 0.85, vn3(vec3(cs.x * 1.6, y * 15.0, cs.y * 1.6)));
-vec3 wet = mix(srgb(vec3(0.45, 0.33, 0.25)), srgb(vec3(0.66, 0.52, 0.41)), slip * 0.7) * (0.92 + 0.12 * n1);
+vec3 wet = mix(srgb(vec3(0.43, 0.35, 0.3)), srgb(vec3(0.62, 0.54, 0.47)), slip * 0.65) * (0.92 + 0.12 * n1);
 vec3 bis = srgb(vec3(0.86, 0.77, 0.67)) * (0.93 + 0.12 * n1);
 vec3 frd = mix(srgb(vec3(0.70, 0.47, 0.30)), srgb(vec3(0.86, 0.64, 0.44)), n1);
 frd = mix(frd, srgb(vec3(0.83, 0.42, 0.21)), 0.35 * smoothstep(0.35, 0.85, vn3(P3 * 1.3 + 4.0)));
@@ -84,9 +86,9 @@ if (uGlazeAmt > 0.001 && side < 1.5) {
   else cov = smoothstep(max(reach, edge) - 0.004, max(reach, edge) + 0.004, s);
 
   float th = 0.55 + 0.6 * max(pool, 0.0) - 0.45 * max(-pool, 0.0)
-    + rg * 0.3 - ringH * 0.55
-    - 0.45 * smoothstep(0.93, 1.0, s) * step(0.25, side)
-    - 0.35 * step(0.4, side) * step(side, 0.6)
+    + rg * 0.2 - ringH * (g == 1 ? 0.18 : 0.4)
+    - 0.25 * smoothstep(0.95, 1.0, s) * step(0.25, side)
+    - 0.18 * step(0.4, side) * step(side, 0.6)
     + (0.55 + 0.4 * flow) * (1.0 - smoothstep(0.0, 0.04, s - edge)) * step(0.75, side)
     + 0.15 * (1.0 - s) + 0.25 * (fbm3(P3 * vec3(2.0, 6.0, 2.0)) - 0.5);
   th = clamp(th, 0.0, 1.7);
@@ -97,16 +99,16 @@ if (uGlazeAmt > 0.001 && side < 1.5) {
 
   vec3 fc; float fr, fcoat;
   if (g == 0) { // celadon: translucent jade, deep where it pools, crazed as it cools
-    vec3 thin = srgb(vec3(0.78, 0.84, 0.74)), thick = srgb(vec3(0.33, 0.55, 0.45));
+    vec3 thin = srgb(vec3(0.68, 0.79, 0.67)), thick = srgb(vec3(0.25, 0.47, 0.38));
     fc = mix(mix(frd, bis, 0.5) * srgb(vec3(0.86, 0.95, 0.86)), mix(thin, thick, smoothstep(0.5, 1.5, th)), smoothstep(0.05, 0.6, th));
     vec2 Wc = W; Wc.x += 0.01 * vn(W * 40.0);
-    float c1 = 1.0 - smoothstep(0.0, 0.045, voro(Wc * 24.0, 24.0).y);
-    float c2 = 1.0 - smoothstep(0.0, 0.06, voro(Wc * 58.0 + 3.0, 58.0).y);
-    fc = mix(fc, fc * srgb(vec3(0.62, 0.66, 0.6)), max(c1, c2 * 0.6) * uCraze);
+    float c1 = 1.0 - smoothstep(0.0, 0.035, voro(Wc * 38.0, 38.0).y);
+    float c2 = 1.0 - smoothstep(0.0, 0.045, voro(Wc * 96.0 + 3.0, 96.0).y);
+    fc = mix(fc, fc * srgb(vec3(0.78, 0.8, 0.74)), max(c1, c2 * 0.55) * uCraze);
     fr = 0.05; fcoat = 1.0;
   } else if (g == 1) { // tenmoku: black-brown, rust where thin, hare's-fur streaks
     vec3 rust = srgb(vec3(0.58, 0.29, 0.12)), black = srgb(vec3(0.07, 0.04, 0.03));
-    fc = mix(rust, black, smoothstep(0.3, 0.85, th));
+    fc = mix(rust, black, smoothstep(0.18, 0.55, th));
     float fur = smoothstep(0.55, 0.9, vn(vec2(ang * 40.0 / TAU * 6.0, s * 3.0)) * 0.6 + vn(cs * 30.0) * 0.5);
     fc = mix(fc, srgb(vec3(0.66, 0.42, 0.2)), fur * 0.55 * smoothstep(0.35, 0.95, s) * (1.0 - smoothstep(1.0, 1.4, th)));
     fr = 0.04; fcoat = 1.0;
@@ -135,7 +137,7 @@ if (uGlazeAmt > 0.001 && side < 1.5) {
 }
 
 col *= 1.0 - 0.7 * uHeat;
-vec3 emit = heatCol(uHeat) * pow(uHeat, 1.4) * 2.6 * (0.88 + 0.12 * vn3(P3 * 3.0 + uTime * 0.8));
+vec3 emit = heatCol(uHeat) * pow(uHeat, 1.6) * 1.5 * (0.88 + 0.12 * vn3(P3 * 3.0 + uTime * 0.8));
 diffuseColor.rgb = col;
 `;
 
@@ -216,7 +218,7 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
   renderer.setClearColor(0x000000, 0);
 
   const scene = new Scene();
@@ -265,7 +267,7 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
   const U = {
     uReveal: { value: reduced ? 1 : 0 }, uWet: { value: 0.8 }, uBody: { value: 0 }, uGlaze: { value: 0 },
     uGlazeAmt: { value: 0 }, uGlazeWet: { value: 0 }, uDip: { value: 0.3 }, uMature: { value: 0 },
-    uHeat: { value: 0 }, uCraze: { value: 0 }, uTime: { value: 0 },
+    uHeat: { value: 0 }, uCraze: { value: 0 }, uTime: { value: 0 }, uOne: { value: 1 },
   };
   const mat = new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1 });
   patchMaterial(mat, U);
@@ -314,11 +316,23 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
   head.receiveShadow = true;
   const pan = new Mesh(
     new LatheGeometry([new Vector2(2.2, -0.55), new Vector2(2.95, -0.5), new Vector2(3.05, 0.12), new Vector2(3.13, 0.2), new Vector2(3.2, 0.15), new Vector2(3.1, -0.62)].map((v) => v), 96),
-    new MeshStandardMaterial({ color: 0xb9ab90, roughness: 0.75, side: 2 }),
+    new MeshStandardMaterial({ color: 0x3b302a, roughness: 0.8, side: 2 }),
   );
   pan.receiveShadow = true;
   wheel.add(head, pan);
   scene.add(wheel);
+  // a kiln shelf (with its posts) replaces the wheel in the kiln
+  const shelfMat = new MeshStandardMaterial({ color: 0x4d433b, roughness: 0.95 });
+  const shelf = new Group();
+  const slab = new Mesh(new CylinderGeometry(2.2, 2.2, 0.14, 64), shelfMat);
+  slab.position.y = -0.08;
+  slab.receiveShadow = true;
+  shelf.add(slab);
+  shelf.visible = false;
+  scene.add(shelf);
+  const heatLight = new PointLight(0xff7a30, 0, 9, 1.6);
+  heatLight.position.set(0.6, 1.2, 1.6);
+  scene.add(heatLight);
   const spinner = new Group(); // turns with the wheel
   spinner.add(pot);
   scene.add(spinner);
@@ -401,12 +415,12 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
   function frame() {
     const aspect = W / H;
     const t = Math.tan(((camera.fov / 2) * Math.PI) / 180);
-    const half = Math.max(clay.H * 0.5 + 0.75, 1.7);
-    const halfW = stage === 'throw' ? 3.0 : 2.4;
+    const half = Math.max(clay.H * 0.5 + 0.55, 1.35);
+    const halfW = Math.max(...clay.r) + (aspect < 0.8 ? 0.5 : stage === 'throw' ? 1.0 : 0.75);
     const dist = Math.max(half / (t * freeH), halfW / (t * aspect * freeW)) * (stage === 'fire' ? 0.94 : 1.04);
     const lookY = clay.H * 0.42 + 0.15;
     camLook.set(0, lookY, 0);
-    camPos.set(0, lookY + dist * 0.36, dist);
+    camPos.set(0, lookY + dist * 0.3, dist);
   }
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -455,12 +469,12 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
     // intro: draw the elevation, revolve it into clay, spin the wheel up
     if (intro < 3) {
       intro += dt;
-      const draw = Math.min(1, intro / 1.1);
+      const draw = Math.min(1, intro / 0.8);
       lineGeo.setDrawRange(0, Math.floor((N * 2 + 4) * (1 - (1 - draw) ** 3)));
-      U.uReveal.value = Math.min(1, Math.max(0, (intro - 1.0) / 1.1)) ** 1.4;
-      lineMat.opacity = 0.85 * (1 - Math.max(0, (intro - 1.6) / 0.8));
-      if (intro >= 2.2 && !ready) { ready = true; spin(2.4); }
-      if (intro >= 3) { scene.remove(drawing); U.uReveal.value = 1; }
+      U.uReveal.value = Math.min(1, Math.max(0, (intro - 0.7) / 0.9)) ** 1.4;
+      lineMat.opacity = 0.85 * (1 - Math.min(1, Math.max(0, (intro - 1.2) / 0.6)));
+      if (intro >= 1.6 && !ready) { ready = true; spin(2.4); }
+      if (intro >= 2) { intro = 3; scene.remove(drawing); U.uReveal.value = 1; }
     }
 
     omega += (omegaTarget - omega) * (1 - Math.exp(-dt * 1.6));
@@ -507,6 +521,7 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
     }
     const heat = U.uHeat.value;
     (glow.material as SpriteMaterial).opacity = heat * 0.9;
+    heatLight.intensity = heat * 6;
     glow.scale.setScalar(3.2 + clay.H * 1.6 + heat * 1.5);
     glow.position.y = clay.H * 0.5;
     embMat.opacity = Math.min(1, heat * 1.6);
@@ -563,10 +578,15 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
   curPos.copy(camPos);
   curLook.copy(camLook);
   new ResizeObserver(resize).observe(canvas);
-  tick();
-  if (reduced) { spin(0); }
+  // compile every shader in parallel (KHR_parallel_shader_compile) so boot never stalls the main thread
+  const warm = renderer.compileAsync(scene, camera).then(() => {
+    t0 = performance.now() / 1000;
+    tick();
+    if (reduced) spin(0);
+  });
 
   return {
+    warm,
     get ready() { return ready; },
     get clay() { return clay; },
     get dip() { return U.uDip.value; },
@@ -576,6 +596,8 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
     setRunning(v: boolean) { running = v; if (v) t0 = performance.now() / 1000; },
     setStage(s: Stage) {
       stage = s;
+      wheel.visible = s === 'throw' || s === 'glaze';
+      shelf.visible = !wheel.visible;
       tideLine.visible = s === 'glaze';
       if (s === 'throw') { spin(2.4); bodyTarget = 0; }
       if (s === 'glaze') { spin(0.45); bodyTarget = 1; finger = null; placeTide(); }
@@ -627,7 +649,7 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
     /** A clean render of the pot alone, transparent background. */
     snapshot(w: number, h: number) {
       const prevRatio = renderer.getPixelRatio();
-      const hidden = [wheel, glow, embers, spray, tideLine];
+      const hidden = [wheel, shelf, glow, embers, spray, tideLine];
       hidden.forEach((o) => (o.visible = false));
       const cam = new PerspectiveCamera(24, w / h, 0.1, 100);
       const half = Math.max(clay.H * 0.5 + 0.12, (Math.max(...clay.r) + 0.15) / (w / h));
@@ -642,7 +664,7 @@ export function createWheel(canvas: HTMLCanvasElement, opts: { reduced: boolean;
       const out = document.createElement('canvas');
       out.width = w;
       out.height = h;
-      out.getContext('2d')!.drawImage(canvas, 0, 0);
+      out.getContext('2d', { willReadFrequently: true })!.drawImage(canvas, 0, 0);
       out.dataset.base = String((1 - new Vector3(0, 0, 0).project(cam).y) / 2);
       spinner.rotation.y = keepAngle;
       hidden.forEach((o) => (o.visible = true));

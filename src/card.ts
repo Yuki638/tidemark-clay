@@ -70,27 +70,30 @@ export async function drawCard(o: { snap: HTMLCanvasElement; clay: Clay; dip: nu
   while (g.measureText(title).width > W - 160 && size > 40) g.font = `380 ${(size -= 2)}px ${SERIF}`;
   g.fillText(title, 78, 210);
 
-  // the pot itself, with a soft contact shadow
-  const px = 430, py = 250, pw = 700, ph = 875;
-  const baseY = py + ph * Number(o.snap.dataset.base || 0.9);
+  // the pot itself, trimmed to its pixels, standing on a soft contact shadow
+  const sb = bounds(o.snap);
+  const px = 440, pw = 680, top = 250, bottom = 1090;
+  const k0 = Math.min(pw / sb.w, (bottom - top) / sb.h);
+  const dw = sb.w * k0, dh = sb.h * k0, dx0 = px + (pw - dw) / 2, dy0 = (top + bottom) / 2 - dh / 2 + 20;
+  const baseY = dy0 + (Number(o.snap.dataset.base || 1) * o.snap.height - sb.y) * k0;
   g.save();
-  g.translate(px + pw / 2, baseY);
-  g.scale(1, 0.13);
-  const sh = g.createRadialGradient(0, 0, 10, 0, 0, pw * 0.4);
-  sh.addColorStop(0, 'rgba(40,25,15,0.38)');
+  g.translate(px + pw / 2, Math.min(bottom, baseY) - 4);
+  g.scale(1, 0.12);
+  const sh = g.createRadialGradient(0, 0, 10, 0, 0, dw * 0.62);
+  sh.addColorStop(0, 'rgba(40,25,15,0.36)');
   sh.addColorStop(1, 'rgba(40,25,15,0)');
   g.fillStyle = sh;
   g.beginPath();
-  g.arc(0, 0, pw * 0.4, 0, Math.PI * 2);
+  g.arc(0, 0, dw * 0.62, 0, Math.PI * 2);
   g.fill();
   g.restore();
-  g.drawImage(o.snap, px, py, pw, ph);
+  g.drawImage(o.snap, sb.x, sb.y, sb.w, sb.h, dx0, dy0, dw, dh);
 
   // section drawing: half the wall in cross-section, centre line, dimensions
   const box = { x: 90, y: 300, w: 290, h: 720 };
   const maxR = Math.max(...c.r) + WALL;
   const k = Math.min(box.w / maxR, box.h / (c.H + 0.1));
-  const ax = box.x + 18, by = box.y + box.h; // axis x, base y
+  const ax = box.x + 18, by = Math.min(box.y + box.h, Math.max(box.y + (c.H + 0.1) * k, baseY - 4)); // axis x, base y on the pot's base line
   const X = (r: number) => ax + r * k, Y = (y: number) => by - y * k;
   g.save();
   g.strokeStyle = INK;
@@ -189,4 +192,21 @@ export async function drawCard(o: { snap: HTMLCanvasElement; clay: Clay; dip: nu
   g.fillStyle = MUTED;
   g.fillText('A Yuki Works concept. Tidemark is a fictional studio; this pot was thrown in a browser.', 80, H - 64);
   return { canvas: cv, fig, title };
+}
+
+/** Bounding box of the non-transparent pixels. */
+function bounds(c: HTMLCanvasElement) {
+  const { width: w, height: h } = c;
+  const d = c.getContext('2d')!.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y += 2)
+    for (let x = 0; x < w; x += 2)
+      if (d[(y * w + x) * 4 + 3] > 8) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  if (x1 <= x0) return { x: 0, y: 0, w, h };
+  return { x: x0, y: y0, w: x1 - x0 + 2, h: y1 - y0 + 2 };
 }

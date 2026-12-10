@@ -29,9 +29,9 @@ function boot() {
     .then((m) => {
       const w = m.createWheel(canvas, { reduced, small: phone() });
       wheel = w;
+      (window as unknown as { __w: Wheel }).__w = w; // console hook, also used to script the recorded demo
       layout();
-      canvas.classList.add('on');
-      $('#loading').classList.add('gone');
+      w.warm.then(() => { canvas.classList.add('on'); $('#loading').classList.add('gone'); });
       new IntersectionObserver(([e]) => { onscreen = e.isIntersecting; w.setRunning(onscreen && !document.hidden); }).observe(app);
       document.addEventListener('visibilitychange', () => w.setRunning(onscreen && !document.hidden));
       requestAnimationFrame(uiLoop);
@@ -44,9 +44,15 @@ function boot() {
     });
   return booting;
 }
-const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 400));
-if (document.readyState === 'complete') idle(boot);
-else addEventListener('load', () => idle(boot));
+const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 1200 }) : setTimeout(f, 300));
+// three.js, the WebGL context and the PMREM bake block for ~0.7 s on a laptop: start them on the
+// visitor's first move, or once the page has sat idle, so the booking stays responsive on slow phones.
+const wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+function wake() { wakeEvents.forEach((e) => removeEventListener(e, wake)); idle(boot); }
+wakeEvents.forEach((e) => addEventListener(e, wake, { passive: true }));
+const afterLoad = () => setTimeout(wake, 2500);
+if (document.readyState === 'complete') afterLoad();
+else addEventListener('load', afterLoad);
 
 /** Frame the pot in the space the copy or panel leaves free. */
 function layout() {
@@ -304,7 +310,8 @@ function uiLoop() {
   if (w !== lastW) $('#r-w').textContent = lastW = w;
   if (stage === 'glaze') {
     const p = wheel.dipScreen();
-    tide.style.transform = `translate(${p.x}px, ${p.y}px) translateY(-50%)`;
+    const x = Math.min(p.x, app.clientWidth - tide.offsetWidth - 6); // keep the handle on screen
+    tide.style.transform = `translate(${x}px, ${p.y}px) translateY(-50%)`;
   }
 }
 
