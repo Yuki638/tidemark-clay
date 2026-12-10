@@ -4,7 +4,7 @@ A Yuki Works concept: the website and booking app for a fictional ceramics studi
 
 **Live demo:** https://yuki638.github.io/tidemark-clay/
 
-![Tidemark: a thrown pot on the wheel, beside the shaping panel](case/cover.jpg)
+![Tidemark: wet clay on the wheel beside the headline](case/cover.jpg)
 
 Case study: [case/CASE.md](case/CASE.md)
 
